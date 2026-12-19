@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>Forma · 角色展示台</title>
+    <link rel="icon" href="mark.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="viewer.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <img src="mark.svg" alt="" width="34" height="34" /><b>Forma</b><span>角色展示台</span>
+      </div>
+      <label class="picker" title="切换角色"
+        ><i data-icon="Box"></i
+        ><select id="models" aria-label="切换角色"></select
+        ><i data-icon="ChevronDown"></i
+      ></label>
+      <div class="spacer"></div>
+      <button
+        id="compare"
+        class="button"
+        aria-expanded="false"
+        aria-controls="reference"
+        title="对照角色设定图"
+        hidden
+      >
+        <i data-icon="Images"></i>2D<span>设定图</span>
+      </button>
+      <button id="open" class="button" title="打开本地 VRM 或 VRMA">
+        <i data-icon="FolderOpen"></i><span>打开文件</span>
+      </button>
+      <input type="file" id="file" hidden accept=".vrm,.vrma" />
+      <button id="fold" class="square" title="收起控制栏" aria-label="收起控制栏" aria-expanded="true">
+        <i data-icon="PanelRightClose"></i>
+      </button>
+    </header>
+    <main>
+      <section id="reference" aria-label="2D 设定图" hidden>
+        <div class="sheet-bar">
+          <strong>设定图</strong>
+          <div class="spacer"></div>
+          <button id="less" aria-label="缩小原画" title="缩小"><i data-icon="Minus"></i></button>
+          <button id="fit" title="适应窗口" aria-label="原画适应窗口">100%</button>
+          <button id="more" aria-label="放大原画" title="放大"><i data-icon="Plus"></i></button>
+          <button id="enlarge" aria-label="展开原画" title="展开原画">
+            <i data-icon="Maximize"></i>
+          </button>
+          <button id="dismiss" aria-label="收起设定图" title="收起设定图"><i data-icon="X"></i></button>
+        </div>
+        <div id="paper" tabindex="0" role="button" aria-label="点击放大设定图，拖动平移">
+          <img id="sheet" alt="" draggable="false" />
+          <span id="sheet-note" role="status"></span>
+        </div>
+        <div class="sheet-help">点击放大 · 拖动平移 · 点击百分比复位</div>
+      </section>
+      <section id="stage" aria-label="3D 摄影棚">
+        <canvas id="canvas" tabindex="0" aria-label="旋转、缩放或拖放 VRM 与 VRMA 文件"></canvas>
+        <div class="hud">
+          <span class="status"><b></b><span id="live">实时预览</span></span
+          ><span id="format"></span>
+        </div>
+        <div class="tools">
+          <div id="swatches" class="surface" aria-label="背景颜色"></div>
+          <button id="expand" class="square surface" title="全屏预览" aria-label="全屏预览">
+            <i data-icon="Maximize"></i>
+          </button>
+        </div>
+        <nav class="cameras surface" aria-label="镜头">
+          <button data-view="full"><i data-icon="Scan"></i>全身</button>
+          <button data-view="half"><i data-icon="UserRound"></i>半身</button>
+          <button data-view="face"><i data-icon="ScanFace"></i>面部</button>
+          <button data-view="side"><i data-icon="View"></i>侧面</button>
+          <button data-view="back"><i data-icon="Rotate3D"></i>背面</button>
+          <button id="reset-camera" title="重置视角" aria-label="重置视角">
+            <i data-icon="RotateCcw"></i>
+          </button>
+        </nav>
+        <div class="hints">
+          <span><i data-icon="MousePointer2"></i>左键旋转</span><span>右键平移</span
+          ><span>滚轮缩放</span><span>拖入 VRM / VRMA</span>
+        </div>
+        <div id="message" hidden role="status"></div>
+        <div id="drop" hidden><i data-icon="Import"></i>松开以载入 VRM 或 VRMA</div>
+      </section>
+      <aside id="panel" aria-label="角色控制栏">
+        <nav class="tabs" aria-label="工具">
+          <button data-tab="motion" class="active"><i data-icon="Activity"></i>动作</button>
+          <button data-tab="face"><i data-icon="Smile"></i>表情</button>
+          <button data-tab="parts"><i data-icon="Layers"></i>分件</button>
+          <button data-tab="studio"><i data-icon="Sun"></i>影棚</button>
+        </nav>
+        <div id="scroll">
+          <section id="motion">
+            <h2>
+              动作库<button id="open-motion" class="link">
+                <i data-icon="FilePlus2"></i>导入 VRMA
+              </button>
+            </h2>
+            <div id="poses"></div>
+            <div class="playback">
+              <button id="play" class="square" title="暂停" aria-label="暂停">
+                <i data-icon="Pause"></i>
+              </button>
+              <div id="speed"></div>
+            </div>
+            <h2 class="line">实时模拟</h2>
+            <div id="automation"></div>
+          </section>
+          <section id="face" hidden>
+            <h2>
+              情景表情<button id="zero" class="link" title="清除表情和形态键"><i data-icon="RotateCcw"></i>重置自然</button>
+            </h2>
+            <div id="showcase" role="group" aria-label="一键情景表情"></div>
+            <div class="scene-info">
+              <span id="scene-status" role="status"></span>
+              <button id="recipe" class="link" aria-pressed="false" hidden>只看配方</button>
+            </div>
+            <div class="seg">
+              <button data-mode="preset" class="active">VRM 预设 <small id="preset-count"></small></button
+              ><button data-mode="raw">形态键 <small id="raw-count"></small></button>
+            </div>
+            <div id="preset"></div>
+            <div id="raw" hidden>
+              <label class="search"
+                ><i data-icon="Search"></i
+                ><input
+                  id="query"
+                  type="search"
+                  placeholder="搜索名称，如 Pupil 或 瞳孔"
+                  aria-label="搜索形态键"
+              /></label>
+              <div id="morphs"></div>
+            </div>
+          </section>
+          <section id="parts" hidden>
+            <h2>
+              网格分件 <small id="part-count"></small
+              ><button class="link" id="show-all"><i data-icon="Eye"></i>全部显示</button>
+            </h2>
+            <div id="meshes"></div>
+          </section>
+          <section id="studio" hidden>
+            <h2>渲染模式</h2>
+            <div class="seg" id="styles">
+              <button data-style="anime" class="active" aria-pressed="true" title="二次元画风（默认）">
+                二次元画风
+              </button>
+              <button data-style="pbr" aria-pressed="false">标准 PBR</button>
+              <button data-style="clay" aria-pressed="false">无贴图灰模</button>
+            </div>
+            <div id="ink"></div>
+            <h2 class="line">环境背景</h2>
+            <div class="seg" id="colors"></div>
+            <h2 class="line">三点布光</h2>
+            <div id="lights"></div>
+            <h2 class="line">辅助显示</h2>
+            <div id="helpers"></div>
+          </section>
+        </div>
+        <footer>
+          <span><i data-icon="Bone"></i><b id="bones">–</b> 人形骨</span
+          ><span><i data-icon="Blend"></i><b id="keys">–</b> 形态键</span
+          ><span><i data-icon="Boxes"></i><b id="pieces">–</b> 分件</span>
+        </footer>
+      </aside>
+    </main>
+    <noscript>需要启用 JavaScript。</noscript>
+  </body>
+</html>

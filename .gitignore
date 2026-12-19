@@ -1,0 +1,7 @@
+workspace/
+__pycache__/
+*.pyc
+viewer/models/*.vrm
+viewer/models/*.glb
+.DS_Store
+Thumbs.db
