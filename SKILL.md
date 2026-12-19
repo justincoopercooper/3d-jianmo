@@ -63,19 +63,28 @@ description: >-
 - 若浏览器自动化被权限拦截，立即暂停请用户手动上传/下载 GLB，绝不绕过浏览器权限。
 
 ### Stage 3：本地四边面重拓扑 + 2K 贴图烘焙 + 部位组装
-- 对每个混元带纹理高模 GLB 运行本技能自带脚本：
+- 对每个混元带纹理高模 GLB 运行本技能自带脚本（**重拓扑前必须先对几何副本执行 `Merge by Distance` 焊接**，避免混元 GLB 的 UV 接缝把模型炸成几百个浮岛）：
   ```powershell
-  python scripts/hunyuan_retopo_bake.py -i raw/head_raw.glb -o mesh/head_quad_baked.glb --faces 12000 --tex-size 2048
-  python scripts/hunyuan_retopo_bake.py -i raw/body_raw.glb -o mesh/body_quad_baked.glb --faces 25000 --tex-size 2048
+  python scripts/hunyuan_retopo_bake.py -i raw/head_raw.glb -o mesh/head_quad_baked.glb --faces 18000 --tex-size 2048
+  python scripts/hunyuan_retopo_bake.py -i raw/body_raw.glb -o mesh/body_quad_baked.glb --faces 28000 --tex-size 2048
   ```
-- 核对 `.audit.json`（`quad_ratio >= 0.90`、`internal_nonmanifold_edges == 0`）并检查烘焙出的 `*_basecolor.png` 清晰无黑洞。
-- 在 Blender 中用高精带发头部替换全身粗头，平滑焊接头颈边界（零颈部空洞与色差），装上独立小件（如双蝴蝶结），用 `scripts/lida_model_tools.py` 跑网格体检与 `scripts/lida_accessory_fit.py` 检查贴合度。
+- **高模颜值保护（防脸型变圆、发梢变钝、刘海串色到眼球）**：
+  - 混元直出 `raw/head_raw.glb` 的脸型与发梢已高度还原原画；若本地四边面化后出现脸颊变宽/发梢锯齿化，提高头部目标面数（如 `18000–25000`）并收紧 Cycles 烘焙 `max_ray_distance`（防止悬空刘海投射到虹膜上），**必要时将烘焙结果与 `raw/head_raw.glb` 做同机位正脸对比，不得明显丢神韵**。
+- 核对 `.audit.json`（`quad_ratio >= 0.90`、`internal_nonmanifold_edges == 0`）并检查烘焙出的 `*_basecolor.png` 清晰无黑洞、无刘海串色。
+- **删旧头与头饰贴合铁律（严禁硬编码魔数 / 误伤双手 / 贴临时白板）**：
+  - 删除 `body_raw` 旧头前，**必须先测量并记录旧头包围盒**（宽高深、下巴 z、头顶 z、颈部中心），据此自动等比缩放与对齐 `Head_Source`；
+  - 删旧头裁剪范围**严禁放宽 `x` 扫描区间**（避免误伤 T-pose 双手），若后脑勺有旧发残片仅放宽 `y` 范围并按连通域清除；
+  - 严禁往领口/胸口贴临时白色方块补丁；双蝴蝶结等头饰按原画比例缩小并贴合侧后脑发束表面（禁止悬空飘在肩膀旁或穿臂）。
+  - 使用 `scripts/lida_model_tools.py` 跑网格体检与 `scripts/lida_accessory_fit.py` 检查贴合度。
+- **Stage 3 门禁**：输出 `front / side / back` 三视图与 `body_raw` 并排对比，确认 **双手完好、胸前配饰完整、后脑无穿模残片、头颈比例偏差 ≤ 5%、无悬空杂线** 后再进入下一阶段。
 - 参考：[references/en/head-neck-join.md](./references/en/head-neck-join.md) · [references/en/mesh-repair-completion.md](./references/en/mesh-repair-completion.md) · [references/en/accessory-fit.md](./references/en/accessory-fit.md)
 
 ### Stage 4：二次元专属 Toon 着色器 + 轮廓描边 + 贴图微修
+- **色彩管理强制 `Standard`**：Blender 5.x 默认 `AgX` 会把二次元白衣服与肤色压灰泛粉，渲染与校色前必须显式设置 `scene.view_settings.view_transform = 'Standard'`（对照 `raw_parts/body_front.png` 校准白衣与袜子色温）。
 - 绑骨前先建立角色专属二次元赛璐璐着色与轮廓描边，运行 `scripts/lida_cel_toon.py` / `scripts/lida_model_toon.py`：
+  - **脸型与下巴精修（必做对比 `face_200.png`）**：混元 3D 直出头部常把原画精致尖 V 下巴拉圆变宽，必须调用 `scripts/lida_face_form.py` / `scripts/lida_face_ratio.py` 收窄下颌与下巴轮廓，并按 [references/en/chin-ink.md](./references/en/chin-ink.md) 分离绘制精致的暖褐色下颌细墨线；
   - **面部法线柔化**：彻底消除鼻梁下与下唇的写实灰影，还原纸片人通透柔和的脸颊与腮红；
-  - **渐变唇色与细描边**：嘴唇中间向嘴角自然淡出，脸颊主轮廓线与下颌辅助线分离控制；
+  - **渐变唇色与清晰下颌线**：嘴唇中间向嘴角自然淡出，脸颊/下巴主轮廓线保持干净清晰（避免圆润浅色脸缺少 V 型轮廓感）；
   - 保留发尾暖色渐变与轻盈描边，对比「有线/无线」同机位实渲。
 - 参考：[references/en/model-toon.md](./references/en/model-toon.md) · [references/en/chin-ink.md](./references/en/chin-ink.md) · [references/en/texture-touchup.md](./references/en/texture-touchup.md)
 
