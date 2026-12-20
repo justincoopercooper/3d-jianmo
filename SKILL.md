@@ -82,7 +82,7 @@ description: >-
 ### Stage 4：二次元专属 Toon 着色器 + 轮廓描边 + 贴图微修
 - **色彩管理强制 `Standard`**：Blender 5.x 默认 `AgX` 会把二次元白衣服与肤色压灰泛粉，渲染与校色前必须显式设置 `scene.view_settings.view_transform = 'Standard'`（对照 `raw_parts/body_front.png` 校准白衣与袜子色温）。
 - 绑骨前先建立角色专属二次元赛璐璐着色与轮廓描边：**必须优先使用 `scripts/lida_model_toon.py`（`toon_candidate`）对照原画与 `raw_parts/body_front.png` 逐部位取色**（皮肤/头发/白衣分别配置亮面色、暗面色 `bands` 与描边色 `outline`，**严禁直接拿 `scripts/lida_cel_toon.py` 默认暖红褐预设当终稿**，以免把白衣服染成灰粉色）：
-  - **脸型与下巴精修（必做对比 `face_200.png`）**：混元 3D 直出头部常把原画精致尖 V 下巴拉圆变宽，必须调用 `scripts/lida_face_form.py` / `scripts/lida_face_ratio.py` 收窄下颌与下巴轮廓，并按 [references/en/chin-ink.md](./references/en/chin-ink.md) 分离绘制精致的暖褐色下颌细墨线；
+  - **保留原脸型（严禁 Python 盲拽顶点硬改下巴）**：尖 V 下巴应在 **Stage 1 头部四视图** 阶段就画准；**严禁**在高模上写坐标框/阈值脚本强行内收脸颊与下颌（极易拉成方脸/长脸并扯歪眼角）；`lida_face_form.py` / `lida_face_ratio.py` 仅用于比例核查与极小微调（明显脸型调整请在 Blender GUI 软比例编辑手动完成），`chin-ink.md` 下颌细墨线仅在能精准贴合外轮廓时启用（宁缺毋滥，绝不留悬空黑线）；
   - **面部法线柔化**：彻底消除鼻梁下与下唇的写实灰影，还原纸片人通透柔和的脸颊与腮红；
   - **渐变唇色与清晰下颌线**：嘴唇中间向嘴角自然淡出，脸颊/下巴主轮廓线保持干净清晰（避免圆润浅色脸缺少 V 型轮廓感）；
   - 保留发尾暖色渐变与轻盈描边，对比「有线/无线」同机位实渲。
