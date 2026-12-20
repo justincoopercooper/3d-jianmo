@@ -63,10 +63,13 @@ description: >-
 - 若浏览器自动化被权限拦截，立即暂停请用户手动上传/下载 GLB，绝不绕过浏览器权限。
 
 ### Stage 3：本地四边面重拓扑 + 2K 贴图烘焙 + 部位组装
-- 对每个混元带纹理高模 GLB 运行本技能自带脚本（**重拓扑前必须先对几何副本执行 `Merge by Distance` 焊接**，避免混元 GLB 的 UV 接缝把模型炸成几百个浮岛）：
+- 对每个混元带纹理高模 GLB 运行本技能自带脚本（`hunyuan_retopo_bake.py` **现已内置**导出前 `Merge by Distance` 焊接（默认 `1e-4`，记录焊接前后顶点数/连通域对比）与拓扑硬门禁 `internal_nonmanifold_edges == 0` / `quad_ratio >= 0.90`；**默认保留 `instant-meshes` 主力引擎（15 秒出活）**，并新增可选 **`--engine qremeshify`**（基于 `ksami/QRemeshify` QuadWild bi-MDF，实测蝴蝶结等简单/光滑件连通域满分、开口边再少 42%，但约 3.5 分钟且默认面数偏密；复杂多层头发头部实测超过 11 分钟不建议默认开启））：
   ```powershell
+  # 默认主力（Instant Meshes + 自动焊接，约 15s）
   python scripts/hunyuan_retopo_bake.py -i raw/head_raw.glb -o mesh/head_quad_baked.glb --faces 18000 --tex-size 2048
   python scripts/hunyuan_retopo_bake.py -i raw/body_raw.glb -o mesh/body_quad_baked.glb --faces 28000 --tex-size 2048
+  # 可选精修（QRemeshify，推荐仅用于蝴蝶结/发饰等简单光滑件）
+  python scripts/hunyuan_retopo_bake.py -i raw/acc_ribbon_raw.glb -o mesh/acc_ribbon_qr.glb --engine qremeshify --qremeshify-scale 1.0 --tex-size 2048
   ```
 - **高模颜值保护（防脸型变圆、发梢变钝、刘海串色到眼球）**：
   - 混元直出 `raw/head_raw.glb` 的脸型与发梢已高度还原原画；若本地四边面化后出现脸颊变宽/发梢锯齿化，提高头部目标面数（如 `18000–25000`）并收紧 Cycles 烘焙 `max_ray_distance`（防止悬空刘海投射到虹膜上），**必要时将烘焙结果与 `raw/head_raw.glb` 做同机位正脸对比，不得明显丢神韵**。
@@ -111,7 +114,7 @@ description: >-
 
 | 类别 | 脚本文件 |
 |---|---|
-| **混元 3D 重拓扑与烘焙（本机定制）** | `hunyuan_retopo_bake.py`（Instant Meshes + Cycles 2K 烘焙）、`remesh_quad.py`（纯几何四边面） |
+| **混元 3D 重拓扑与烘焙（本机定制）** | `hunyuan_retopo_bake.py`（默认 `instant-meshes` + 自动焊接 + Cycles 2K 烘焙，可选 `--engine qremeshify`）、`remesh_quad.py`（纯几何四边面，`instant-meshes` / `quadriflow`） |
 | **二次元材质与描边** | `lida_cel_toon.py`、`lida_model_toon.py`、`lida_retexture_kit.py` |
 | **脸部、眼球、口齿与 ARKit 52** | `lida_face_form.py`、`lida_matchref.py`、`lida_vchin_safe.py`、`lida_face_ratio.py`、`lida_face_weights.py`、`lida_facial_builder.py`、`lida_dental_arch.py`、`lida_mouth_topology.py`、`lida_arkit.py`、`lida_shape_key_sweep.py` |
 | **绑骨、手指、穿模与物理骨** | `lida_hand_rig.py`、`lida_joint_check.py`、`lida_rig_motion.py`、`lida_rig_return.py`、`lida_pose_stretch.py`、`lida_cloth_fit.py`、`lida_accessory_fit.py`、`lida_penetration_check.py`、`lida_spring_build.py`、`lida_spring_check.py` |
