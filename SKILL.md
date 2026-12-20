@@ -27,6 +27,10 @@ description: >-
    - **绑骨前后必须建立角色专属二次元 Toon Shader + 轮廓描边**（`scripts/lida_cel_toon.py` / `scripts/lida_model_toon.py`），柔化面部法线彻底消除丑陋的写实鼻影与厚唇阴影，唇色由中央向嘴角自然渐变融入肤色。
 6. **视觉审美门禁优先于纯数值**：
    - 不允许只凭数值通过就交差。每个里程碑必须输出 **紧凑 2×3 实渲拼图**（同时包含带材质/描边与灰模线框，不单张狂看几十张图造成上下文膨胀），先确认像原画、好看、无穿模，再进入下一阶段。
+7. **提速硬规则（防“token 快但进度慢”）**：
+   - **单脚本批处理**：同类操作（改网格 + 改贴图 + 保存 + 渲染多张验证图）合并进 **1 个脚本、1 次 Blender 启动**，禁止每调 1 个参数重启一次 Blender。
+   - **2 次不收敛即止损换路线**：同一办法连续 2 轮视觉/报错未收敛（如 3D 浮片反复穿插、网页自动化卡顿），立即切换根治方案（如 2D 贴图覆盖、手动上传），禁止 1 mm 1 mm 死磕。
+   - **砍掉多余自审**：跳过重复哈希校验、冗余回归测试、子代理巡检与长汇报；每阶段只出 1 张汇总对比图交付肉眼确认。
 
 ---
 
@@ -53,7 +57,7 @@ description: >-
 ### Stage 1：方案确认与 2D 设定多视图（`gpt-image-playground`）
 - 依据用户设定图确定部位清单：
   1. **全身 T-pose 四视图**（正/左/右/背，含完整服装鞋袜，不含易粘连的长发飘带/大蝴蝶结/武器）；
-  2. **带完整头发与五官的头部四视图**（正/左/右/背，**脸型长宽比、腮帮宽窄与下颌弧度严格忠实于用户原设定图**，严禁强行套模板尖下巴或擅自变圆变宽；保留原画大眼、发色渐变与蓬松发丝，去掉头顶可拆卸大蝴蝶结/发饰）；
+  2. **带完整头发与五官的头部四视图**（正/左/右/背，**脸型长宽比、腮帮宽窄与下颌弧度严格忠实于用户原设定图**，严禁强行套模板尖下巴或擅自变圆变宽；**默认采用中性、放松、闭嘴、无大笑表情**以降低 Stage 6 遮盖难度；保留原画大眼、发色渐变与蓬松发丝，去掉头顶可拆卸大蝴蝶结/发饰）；
   3. **独立小件单图**（头顶双蝴蝶结、发夹、武器等，按需单件生成）。
 - 视觉预检：输出 2×2 拼图 + 200% 头部放大确认颜值与一致性。
 - 参考：[references/en/input-materials.md](./references/en/input-materials.md) · [references/en/multiangle-threeview.md](./references/en/multiangle-threeview.md) · [references/en/part-generation.md](./references/en/part-generation.md)
@@ -94,6 +98,7 @@ description: >-
 ### Stage 5：本地 VRM 1.0 绑骨、权重、手指与动作检查
 - 通过本地 Clean Core 骨架权重传递 / Blender Rigify / 免费 AccuRIG 建立标准 VRM 1.0 Humanoid 骨骼（不依赖 Tripo Auto-Rig）。
 - 使用 `scripts/lida_hand_rig.py` 校准 30 根手指关节与握拳权重，`scripts/lida_joint_check.py` / `scripts/lida_rig_motion.py` / `scripts/lida_rig_return.py` / `scripts/lida_pose_stretch.py` 检查 9 项动作（抬臂、开脚、屈膝、转头、归零复原），用 `scripts/lida_penetration_check.py` 与 `scripts/lida_cloth_fit.py` 修复裙摆/袖口穿模。
+- **Stage 5 动作硬门禁（严禁仅凭静态导出检查放行）**：必须核对 `UpperArm` / `Neck` / `Head` 与网格真实高度一致、静止旋转无异常扭转，并交付 `T-pose / 挥手 / 转头 / 屈膝` **2×2 动作实渲图** 肉眼确认。
 - 参考：[references/en/mesh-weight.md](./references/en/mesh-weight.md) · [references/en/hand-rig.md](./references/en/hand-rig.md) · [references/en/rig-motion.md](./references/en/rig-motion.md) · [references/en/penetration-check.md](./references/en/penetration-check.md)
 
 ### Stage 6：眼球、眼睑、口齿与表情系统（标准表情 / ARKit 52）
@@ -101,6 +106,9 @@ description: >-
   - 将平面烘焙眼升级为可动 3D 眼球/虹膜/高光 + 可闭合零漏光眼睑与立体睫毛（忠实保留原画眼型大小与清透虹膜，不缩小变圆娃娃眼）；
   - 构建清晰齿列弧度与舌头（`scripts/lida_dental_arch.py`、`scripts/lida_mouth_topology.py`），确保张嘴与微笑时不穿插、不浮齿；
   - 使用 `scripts/lida_facial_builder.py`、`scripts/lida_face_weights.py`、`scripts/lida_arkit.py`、`scripts/lida_shape_key_sweep.py` 生成并 0/25/50/75/100% 扫描验收标准 VRM 表情或 ARKit 52 完美同步键。
+- **混元一体头贴图表情防翻车护栏**：
+  - 混元直出头部为实心一体网格（五官画在 4K 贴图上），**禁止**深棕/纯黑椭圆眼补丁、**禁止**灰方块牙、**禁止**反复 1 mm 微调 3D 浮片与刘海/睫毛穿插；优先采用 `Standard` 色彩管理下采样的 **2D 眼/口贴图替换或羽化 UV 覆盖**。
+  - `blink` / `happy` 必须 100% 遮盖原图上睫毛、外眼角与眼白/瞳孔边缘，并重绘有粗细变化的柔和二次元弧线（闭眼 `◡` / 笑眼 `⌒`，禁用死板细直横线）；**未经 `02_blink / 03_happy / 04_aa / 06_sad` 视觉验收通过前，严禁覆盖 `viewer/*.vrm`**。
 - 参考：[references/en/eye-modeling.md](./references/en/eye-modeling.md) · [references/en/wink-closure.md](./references/en/wink-closure.md) · [references/en/mouth-shapes.md](./references/en/mouth-shapes.md) · [references/en/dental-build.md](./references/en/dental-build.md) · [references/en/expression-adjustment.md](./references/en/expression-adjustment.md)
 
 ### Stage 7：物理摆动骨（Spring Bones）与 VRM 1.0 终检交付
