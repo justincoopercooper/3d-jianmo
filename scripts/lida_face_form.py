@@ -44,9 +44,11 @@ def _check_ridge(p, x, active, ridge):
             raise ValueError("Jaw must be behind and no wider than the front ridge")
 
 
-def face_offsets(points, locked, eyes=(), jaw=None, mid_x=0.0):
+def face_offsets(points, locked, eyes=(), jaw=None, mid_x=0.0, *, match_ref=None):
     """World mm, front -Y. eyes: (mask, center, radius including clearance, cap).
     jaw: (mask, inward distance, frontal ridge mask). The ridge is locked too.
+    match_ref: exclusive alternative (C2 weights, per-point inward mm, traced ridge).
+    The traced ridge can move in this mode only; anatomical locks always win.
     """
     p = _points(points)
     used = _weights(locked, len(p)) > 0
@@ -54,6 +56,30 @@ def face_offsets(points, locked, eyes=(), jaw=None, mid_x=0.0):
     if jaw is not None:
         ridge = _weights(jaw[2], len(p)) > 0
         used |= ridge
+
+    if match_ref is not None:
+        if jaw is not None or len(eyes):
+            raise ValueError("Reference fitting requires an independent shape key")
+        mask, inward, crest = match_ref
+        w = np.asarray(mask, dtype=float)
+        active = _weights(w, len(p)) > 0
+        ridge = _weights(crest, len(p)) > 0
+        inward = np.asarray(inward, dtype=float)
+        if (inward.shape != w.shape or not np.isfinite(inward).all() or
+                np.any(inward < 0) or np.any(active & used) or not np.isfinite(mid_x)):
+            raise ValueError("Invalid reference distances or a protected point is active")
+        # The weights already contain the surface falloff. A second smoothstep
+        # here would change both the fitted silhouette and the depth profile.
+        x = p[:, 0] - float(mid_x)
+        dx = inward * w
+        for sign in (-1, 1):
+            if not np.any(ridge & (sign * x > 0) & (dx > 0)):
+                raise ValueError("Missing mobile reference contour on one side")
+        if np.any(active & (dx >= np.abs(x))):
+            raise ValueError("Reference fit would cross the midline")
+        delta = np.zeros_like(p)
+        delta[:, 0] = -np.sign(x) * dx
+        deltas["Face_MatchRef"] = delta
 
     def claim(mask):
         w = _weights(mask, len(p))

@@ -53,7 +53,7 @@ description: >-
 ### Stage 1：方案确认与 2D 设定多视图（`gpt-image-playground`）
 - 依据用户设定图确定部位清单：
   1. **全身 T-pose 四视图**（正/左/右/背，含完整服装鞋袜，不含易粘连的长发飘带/大蝴蝶结/武器）；
-  2. **带完整头发与五官的头部四视图**（正/左/右/背，保留原画精致脸型、大眼、发色渐变与蓬松发丝，去掉头顶可拆卸大蝴蝶结/发饰）；
+  2. **带完整头发与五官的头部四视图**（正/左/右/背，**脸型长宽比、腮帮宽窄与下颌弧度严格忠实于用户原设定图**，严禁强行套模板尖下巴或擅自变圆变宽；保留原画大眼、发色渐变与蓬松发丝，去掉头顶可拆卸大蝴蝶结/发饰）；
   3. **独立小件单图**（头顶双蝴蝶结、发夹、武器等，按需单件生成）。
 - 视觉预检：输出 2×2 拼图 + 200% 头部放大确认颜值与一致性。
 - 参考：[references/en/input-materials.md](./references/en/input-materials.md) · [references/en/multiangle-threeview.md](./references/en/multiangle-threeview.md) · [references/en/part-generation.md](./references/en/part-generation.md)
@@ -82,7 +82,7 @@ description: >-
 ### Stage 4：二次元专属 Toon 着色器 + 轮廓描边 + 贴图微修
 - **色彩管理强制 `Standard`**：Blender 5.x 默认 `AgX` 会把二次元白衣服与肤色压灰泛粉，渲染与校色前必须显式设置 `scene.view_settings.view_transform = 'Standard'`（对照 `raw_parts/body_front.png` 校准白衣与袜子色温）。
 - 绑骨前先建立角色专属二次元赛璐璐着色与轮廓描边：**必须优先使用 `scripts/lida_model_toon.py`（`toon_candidate`）对照原画与 `raw_parts/body_front.png` 逐部位取色**（皮肤/头发/白衣分别配置亮面色、暗面色 `bands` 与描边色 `outline`，**严禁直接拿 `scripts/lida_cel_toon.py` 默认暖红褐预设当终稿**，以免把白衣服染成灰粉色）：
-  - **保留原脸型 / 严格按 `lida_face_form.py` 锁点微调**：尖 V 下巴应在 **Stage 1 头部四视图** 阶段就画准；若仍需微调，**必须走 `scripts/lida_face_form.py` 的 `face_offsets()` 并传齐 `locked`（锁死眼睛/鼻/嘴）+ `ridge`（正面轮廓嵴线）+ 平滑 `jaw` 遮罩**，**严禁**另写临时矩形框/缩放脚本盲拽顶点（极易拉成方脸/长脸并扯歪眼角）；明显脸型大改请在 Blender GUI 软比例编辑完成；`chin-ink.md` 下颌细墨线仅在能精准贴合外轮廓时启用（宁缺毋滥，绝不留悬空黑线）；
+  - **原画脸型忠实还原（`lida_matchref.py` 优先）**：Stage 1 头部四视图阶段应严格按原设定图画准脸型；若混元 3D + 重拓扑后正面脸颊/下颌相对原设定图变胖变圆，**禁止另写临时矩形框/缩放脚本盲拽顶点、禁止拍脑袋猜毫米数或只掐嘴角下方**（注意 `lida_face_form.py` 原 `jaw` 模式锁死正面嵴线 `Ridge`，不会改变正面剪影）。统一直接复用 **`scripts/lida_matchref.py`** + **`lida_face_form.py`（`face_offsets(..., match_ref=...)`）**：双虹膜等比对齐原设定图 → 从外眼角下方到下巴尖逐行提取原画轮廓 `X_ref(z)` → `Face_Lock` 锁死眼/眉/鼻/嘴与发根做整段 `C²` 平滑贴合（向侧后方平滑衰减归零）→ 生成可逆独立形状键 `Face_MatchRef`；验收必须同时交付 **正面原画轮廓半透明叠图 + 3/4 侧面 + 仰视/灰模**（确认零凹折角、零翻面、五官位移 `0.0 mm`）。调用现成脚本时直接出图验收，**避免冗余回归测试、反复哈希核对与多轮只读审查子代理**导致耗时膨胀；`chin-ink.md` 下颌细墨线仅在能精准贴合外轮廓时启用（宁缺毋滥，绝不留悬空黑线）；
   - **面部法线柔化**：彻底消除鼻梁下与下唇的写实灰影，还原纸片人通透柔和的脸颊与腮红；
   - **渐变唇色与清晰下颌线**：嘴唇中间向嘴角自然淡出，脸颊/下巴主轮廓线保持干净清晰（避免圆润浅色脸缺少 V 型轮廓感）；
   - 保留发尾暖色渐变与轻盈描边，对比「有线/无线」同机位实渲。
@@ -113,7 +113,7 @@ description: >-
 |---|---|
 | **混元 3D 重拓扑与烘焙（本机定制）** | `hunyuan_retopo_bake.py`（Instant Meshes + Cycles 2K 烘焙）、`remesh_quad.py`（纯几何四边面） |
 | **二次元材质与描边** | `lida_cel_toon.py`、`lida_model_toon.py`、`lida_retexture_kit.py` |
-| **脸部、眼球、口齿与 ARKit 52** | `lida_face_form.py`、`lida_face_ratio.py`、`lida_face_weights.py`、`lida_facial_builder.py`、`lida_dental_arch.py`、`lida_mouth_topology.py`、`lida_arkit.py`、`lida_shape_key_sweep.py` |
+| **脸部、眼球、口齿与 ARKit 52** | `lida_face_form.py`、`lida_matchref.py`、`lida_vchin_safe.py`、`lida_face_ratio.py`、`lida_face_weights.py`、`lida_facial_builder.py`、`lida_dental_arch.py`、`lida_mouth_topology.py`、`lida_arkit.py`、`lida_shape_key_sweep.py` |
 | **绑骨、手指、穿模与物理骨** | `lida_hand_rig.py`、`lida_joint_check.py`、`lida_rig_motion.py`、`lida_rig_return.py`、`lida_pose_stretch.py`、`lida_cloth_fit.py`、`lida_accessory_fit.py`、`lida_penetration_check.py`、`lida_spring_build.py`、`lida_spring_check.py` |
 | **审计与 VRM 1.0 终检** | `lida_model_tools.py`、`lida_vrm_check.py`、`lida_file_check.py`、`lida_reference_check.py`、`lida_rigid_group_check.py`、`lida_evidence_manifest.py` |
 
