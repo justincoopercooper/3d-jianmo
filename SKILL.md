@@ -112,6 +112,14 @@ description: >-
   - **强制分两关验收**：先单独完成 `8-1A`（只做眼睛：`blink` / `wink` / `happy` 眼部 + 中性/45°/侧面拼图）并经肉眼确认后，再进入 `8-1B`（口腔/牙齿/舌头/`aa ih ou ee oh`）与 `8-1C`（综合表情）；**未经视觉验收通过前，严禁覆盖 `viewer/*.vrm`**。
 - 参考：[references/en/eye-modeling.md](./references/en/eye-modeling.md) · [references/en/wink-closure.md](./references/en/wink-closure.md) · [references/en/mouth-shapes.md](./references/en/mouth-shapes.md) · [references/en/dental-build.md](./references/en/dental-build.md) · [references/en/expression-adjustment.md](./references/en/expression-adjustment.md)
 
+### Stage 6A：表情实验收敛与导出门禁
+
+- `Anis`、`hinzka/52blendshapes-for-VRoid-face`、`Charakuru expression-studio.py` 三个实验必须以真实渲染结果比较；最终只保留一个视觉胜者，未胜出的方案不得同时写成“可用”。
+- 禁止按单角色颜色写死脸/发分区阈值（如金发、绿瞳、肤色）；换发色、瞳色或肤色后不得改变分区结果。
+- 贴图擦除或重绘遮罩严格限制在眉毛以下，绝不能覆盖额头和刘海。
+- 导出 VRM 前必须生成并检查 `neutral / blink / happy / aa` 同机位图；`neutral` 必须与原头模一样干净、无白斑。任一不通过就停，不得继续导出。
+- 脸型保持原画时优先复用 `scripts/lida_matchref.py`；脸偏圆时验收正面叠线、3/4 与灰模。线稿检测不得只认暖褐色，必须兼容黑、灰及其他深色线稿。
+
 ### Stage 7：物理摆动骨（Spring Bones）与 VRM 1.0 终检交付
 - 使用 `scripts/lida_spring_build.py` 与 `scripts/lida_spring_check.py` 为长发/波波头、呆毛、裙摆、飘带、蝴蝶结配置防穿模 VRM 1.0 SpringBone 与碰撞体。
 - 导出最终 `character.blend` 与 `character.vrm`，运行 `scripts/lida_vrm_check.py` 做全项 VRM 1.0 审计，并渲染最终 2×3 穿衣多视角 + 表情特写 + 动作验证图交付用户。
