@@ -106,9 +106,10 @@ description: >-
   - 将平面烘焙眼升级为可动 3D 眼球/虹膜/高光 + 可闭合零漏光眼睑与立体睫毛（忠实保留原画眼型大小与清透虹膜，不缩小变圆娃娃眼）；
   - 构建清晰齿列弧度与舌头（`scripts/lida_dental_arch.py`、`scripts/lida_mouth_topology.py`），确保张嘴与微笑时不穿插、不浮齿；
   - 使用 `scripts/lida_facial_builder.py`、`scripts/lida_face_weights.py`、`scripts/lida_arkit.py`、`scripts/lida_shape_key_sweep.py` 生成并 0/25/50/75/100% 扫描验收标准 VRM 表情或 ARKit 52 完美同步键。
-- **混元一体头贴图表情防翻车护栏**：
-  - 混元直出头部为实心一体网格（五官画在 4K 贴图上），**禁止**深棕/纯黑椭圆眼补丁、**禁止**灰方块牙、**禁止**反复 1 mm 微调 3D 浮片与刘海/睫毛穿插；优先采用 `Standard` 色彩管理下采样的 **2D 眼/口贴图替换或羽化 UV 覆盖**。
-  - `blink` / `happy` 必须 100% 遮盖原图上睫毛、外眼角与眼白/瞳孔边缘，并重绘有粗细变化的柔和二次元弧线（闭眼 `◡` / 笑眼 `⌒`，禁用死板细直横线）；**未经 `02_blink / 03_happy / 04_aa / 06_sad` 视觉验收通过前，严禁覆盖 `viewer/*.vrm`**。
+- **混元一体头表情硬规矩（严禁走浮片/补丁捷径）**：
+  - 混元直出头部为实心一体贴图眼，**严禁**用肤色浮片（如 `Eyelid_Covers` / 椭圆贴片 / 2D 覆盖遮罩）冒充闭眼或笑眼，**严禁**深棕补丁、灰方块牙与死板细直横线。
+  - **必须**按原版 [references/en/eye-modeling.md](./references/en/eye-modeling.md) 第 7 节执行正规 3D 重建：**挖开左右眼眶 + 补内眼窝壁 + 独立可转动 3D 眼球/虹膜/高光 + 独立上/下睫毛 + 上下眼皮形状键真实拉合闭合**。
+  - **强制分两关验收**：先单独完成 `8-1A`（只做眼睛：`blink` / `wink` / `happy` 眼部 + 中性/45°/侧面拼图）并经肉眼确认后，再进入 `8-1B`（口腔/牙齿/舌头/`aa ih ou ee oh`）与 `8-1C`（综合表情）；**未经视觉验收通过前，严禁覆盖 `viewer/*.vrm`**。
 - 参考：[references/en/eye-modeling.md](./references/en/eye-modeling.md) · [references/en/wink-closure.md](./references/en/wink-closure.md) · [references/en/mouth-shapes.md](./references/en/mouth-shapes.md) · [references/en/dental-build.md](./references/en/dental-build.md) · [references/en/expression-adjustment.md](./references/en/expression-adjustment.md)
 
 ### Stage 7：物理摆动骨（Spring Bones）与 VRM 1.0 终检交付
